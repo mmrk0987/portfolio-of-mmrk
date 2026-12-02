@@ -1,0 +1,115 @@
+import React from 'react';
+import { X, ExternalLink, Github, Zap, Cpu, Smartphone, Globe, CheckCircle2 } from 'lucide-react';
+import { Project } from '../../types';
+
+interface ProjectModalProps {
+  project: Project | null;
+  onClose: () => void;
+}
+
+export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
+  if (!project) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+      <div 
+        className="bg-slate-900 border border-cyan-500/30 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl shadow-cyan-500/20 relative"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close Button */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 z-10 p-2.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition-all"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        {/* Header Image */}
+        <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-slate-950">
+          <img
+            src={project.imageUrl}
+            alt={project.title}
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent" />
+          
+          <div className="absolute bottom-6 left-6 right-6">
+            <span className="inline-block px-3 py-1 rounded-full text-xs font-mono uppercase tracking-wider bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 mb-3">
+              {project.category} project
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+              {project.title}
+            </h2>
+          </div>
+        </div>
+
+        {/* Modal Body */}
+        <div className="p-6 sm:p-8 space-y-6">
+          
+          {/* Summary */}
+          <div>
+            <h4 className="text-sm font-mono text-cyan-400 uppercase tracking-wider mb-2">Overview</h4>
+            <p className="text-slate-300 text-base leading-relaxed">
+              {project.description}
+            </p>
+          </div>
+
+          {/* Key Metrics */}
+          {project.metrics && project.metrics.length > 0 && (
+            <div>
+              <h4 className="text-sm font-mono text-cyan-400 uppercase tracking-wider mb-3">Key Impact & Metrics</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {project.metrics.map((metric, idx) => (
+                  <div key={idx} className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/60 border border-cyan-500/20">
+                    <Zap className="w-5 h-5 text-cyan-400 shrink-0" />
+                    <span className="text-sm text-white font-medium">{metric}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Tech Stack */}
+          <div>
+            <h4 className="text-sm font-mono text-cyan-400 uppercase tracking-wider mb-3">Technology Stack</h4>
+            <div className="flex flex-wrap gap-2">
+              {project.techStack.map((tech, idx) => (
+                <span key={idx} className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-sm font-mono">
+                  {tech}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Action Links */}
+          <div className="flex items-center gap-4 pt-6 border-t border-slate-800">
+            {project.githubUrl && (
+              <a
+                href={project.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-semibold flex items-center gap-2 hover:bg-slate-700 transition-all"
+              >
+                <Github className="w-5 h-5" />
+                <span>View Source Code</span>
+              </a>
+            )}
+            {project.liveUrl && (
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold flex items-center gap-2 shadow-lg shadow-cyan-500/20 hover:scale-105 transition-all ml-auto"
+              >
+                <ExternalLink className="w-5 h-5" />
+                <span>Launch Live Demo</span>
+              </a>
+            )}
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  );
+};
