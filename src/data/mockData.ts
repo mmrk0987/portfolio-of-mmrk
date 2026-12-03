@@ -11,7 +11,7 @@ export const initialProfile: UserProfile = {
   github: "https://github.com",
   linkedin: "https://linkedin.com",
   twitter: "https://twitter.com",
-  avatarUrl: "/public/assets/aistudio/Screenshot_20261201_041832_1f859006.png",
+  avatarUrl: "/assets/aistudio/Screenshot_20261201_041832_1f859006.png",
   resumeUrl: "#",
   skills: [
     "Android Development", "Jetpack Compose", "React & TypeScript", "Node.js & Express", 
@@ -33,13 +33,13 @@ export const initialProjects: Project[] = [
     description: "Developed Car Hisab (v5.2.0), a feature-rich Android mobile application for tracking vehicle earnings, maintenance costs, fuel expenses, and real-time net profit calculation with Firebase cloud data backup sync and built-in calculator.",
     techStack: ["Android SDK", "Java/Kotlin", "Firebase Firestore", "SQLite", "Material UI"],
     metrics: ["100% Secure Cloud Backup", "Real-time Trip Profit Analytics"],
-    imageUrl: "/public/assets/aistudio/Screenshot_20261201_041835_com.aistudio.carhisab.dxvtr_f3658beb.jpg",
+    imageUrl: "/assets/aistudio/Screenshot_20261201_041835_com.aistudio.carhisab.dxvtr_f3658beb.jpg",
     galleryImages: [
-      "/public/assets/aistudio/Screenshot_20261201_041844_com.aistudio.carhisab.dxvtr_a3a5c84d.jpg",
-      "/public/assets/aistudio/Screenshot_20261201_041914_com.aistudio.carhisab.dxvtr_c08026b0.jpg",
-      "/public/assets/aistudio/Screenshot_20261201_041900_com.aistudio.carhisab.dxvtr_5a0cd882.jpg",
-      "/public/assets/aistudio/Screenshot_20261201_041850_com.aistudio.carhisab.dxvtr_6d5db59e.jpg",
-      "/public/assets/aistudio/Screenshot_20261201_041907_com.aistudio.carhisab.dxvtr_3f914cac.jpg"
+      "/assets/aistudio/Screenshot_20261201_041844_com.aistudio.carhisab.dxvtr_a3a5c84d.jpg",
+      "/assets/aistudio/Screenshot_20261201_041914_com.aistudio.carhisab.dxvtr_c08026b0.jpg",
+      "/assets/aistudio/Screenshot_20261201_041900_com.aistudio.carhisab.dxvtr_5a0cd882.jpg",
+      "/assets/aistudio/Screenshot_20261201_041850_com.aistudio.carhisab.dxvtr_6d5db59e.jpg",
+      "/assets/aistudio/Screenshot_20261201_041907_com.aistudio.carhisab.dxvtr_3f914cac.jpg"
     ],
     githubUrl: "https://github.com",
     apkUrl: "https://example.com",
@@ -56,11 +56,11 @@ export const initialProjects: Project[] = [
     description: "Engineered Maintex web platform for Ishraq Cotton Mill and heavy industrial facilities. Features include real-time equipment breakdown monitoring, 2k/hourly scheduled maintenance countdowns for JMS 420 generators, spare parts inventory, and super admin governance.",
     techStack: ["React 19", "TypeScript", "Node.js", "Express", "Tailwind CSS", "WebSockets"],
     metrics: ["Zero Unplanned Downtime", "Real-time JMS 420 Telemetry Sync"],
-    imageUrl: "/public/assets/aistudio/Screenshot_20261201_041701_com.android.chrome_7b5bb6e7.jpg",
+    imageUrl: "/assets/aistudio/Screenshot_20261201_041701_com.android.chrome_7b5bb6e7.jpg",
     galleryImages: [
-      "/public/assets/aistudio/Screenshot_20261201_041715_com.android.chrome_716d6752.jpg",
-      "/public/assets/aistudio/Screenshot_20261201_041706_com.android.chrome_a4c0a55f.jpg",
-      "/public/assets/aistudio/Screenshot_20261201_041722_com.android.chrome_257f071b.jpg"
+      "/assets/aistudio/Screenshot_20261201_041715_com.android.chrome_716d6752.jpg",
+      "/assets/aistudio/Screenshot_20261201_041706_com.android.chrome_a4c0a55f.jpg",
+      "/assets/aistudio/Screenshot_20261201_041722_com.android.chrome_257f071b.jpg"
     ],
     githubUrl: "https://github.com",
     liveUrl: "https://example.com",
@@ -77,11 +77,11 @@ export const initialProjects: Project[] = [
     description: "Professional engineering oversight of combined gas engine power plants (including JMS 420 and Caterpillar CAT generator skids). Managed mechanical overhauls, combustion tuning, safety interlocks, and thermal efficiency optimization.",
     techStack: ["SCADA Systems", "PLC Controls", "Thermodynamics", "Engine Diagnostics"],
     metrics: ["15% Lower Emissions", "High Availability 850MW Plants"],
-    imageUrl: "/public/assets/aistudio/1796077463559_2aba3bd4.jpg",
+    imageUrl: "/assets/aistudio/1796077463559_2aba3bd4.jpg",
     galleryImages: [
-      "/public/assets/aistudio/1796077454785_9051bfb1.jpg",
-      "/public/assets/aistudio/1796077474732_1ccecac5.jpg",
-      "/public/assets/aistudio/1796077463558_f15821ac.jpg"
+      "/assets/aistudio/1796077454785_9051bfb1.jpg",
+      "/assets/aistudio/1796077474732_1ccecac5.jpg",
+      "/assets/aistudio/1796077463558_f15821ac.jpg"
     ],
     featured: true,
     order: 3,
@@ -96,7 +96,7 @@ export const initialProjects: Project[] = [
     description: "Designed and developed Momspire Android app interface and core workflows focusing on personal wellness, yoga routines, and quick core workout sessions.",
     techStack: ["Android SDK", "Kotlin", "Material Design", "Firebase"],
     metrics: ["30+ Custom Workout Modules", "Intuitive Dark UI Experience"],
-    imageUrl: "/public/assets/aistudio/1796077437038_02b9a706.jpg",
+    imageUrl: "/assets/aistudio/1796077437038_02b9a706.jpg",
     githubUrl: "https://github.com",
     featured: false,
     order: 4,
@@ -111,7 +111,7 @@ export const initialProjects: Project[] = [
     description: "Created full design system and UI prototype for Interplan mobile wallet covering purse management, automated transactions, charts, and statistics.",
     techStack: ["Figma", "Adobe XD", "Photoshop", "Illustrator"],
     metrics: ["50+ Production-Ready Screens", "10-Week Complete UI System"],
-    imageUrl: "/public/assets/aistudio/1796077415994_2c00b3b8.jpg",
+    imageUrl: "/assets/aistudio/1796077415994_2c00b3b8.jpg",
     liveUrl: "https://example.com",
     featured: false,
     order: 5,
@@ -126,7 +126,7 @@ export const initialProjects: Project[] = [
     description: "Designed 30+ screens for Hova Rental platform connecting tenants and landlords with secure mobile verification and leasing workflows.",
     techStack: ["Figma", "UI/UX Design", "Prototyping"],
     metrics: ["30+ Screens", "Complete User Journey Mapping"],
-    imageUrl: "/public/assets/aistudio/1796077429581_6b1b1d16.jpg",
+    imageUrl: "/assets/aistudio/1796077429581_6b1b1d16.jpg",
     liveUrl: "https://example.com",
     featured: false,
     order: 6,

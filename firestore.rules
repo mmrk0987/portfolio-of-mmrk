@@ -1,34 +1,129 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper function to check if user is authenticated
-    function isAuthenticated() {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
       return request.auth != null;
     }
-    
-    // Helper function to check if user is the authorized owner
-    // (Replace with your actual authorized Firebase UID or allow specific admin email claim)
+
     function isOwner() {
-      return isAuthenticated();
+      return isSignedIn() && (
+        (request.auth.token.email == 'mdmahfuj0987@gmail.com' && request.auth.token.email_verified == true) ||
+        request.auth.token.phone_number == '+8801606665209' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
     }
 
-    // Projects collection: Public read, Owner write/update/delete
+    function isValidProject(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'slug', 'category', 'summary', 'description',
+        'techStack', 'metrics', 'imageUrl', 'featured', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'title', 'slug', 'category', 'summary', 'description',
+        'techStack', 'metrics', 'imageUrl', 'galleryImages',
+        'githubUrl', 'liveUrl', 'apkUrl', 'featured', 'order', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160 &&
+      data.category in ['web', 'android', 'ai', 'engineering'] &&
+      data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500 &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 5000 &&
+      data.techStack is list && data.techStack.size() <= 20 &&
+      (data.techStack.size() == 0 || data.techStack[0] is string) &&
+      data.metrics is list && data.metrics.size() <= 10 &&
+      (data.metrics.size() == 0 || data.metrics[0] is string) &&
+      data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 1000 &&
+      (!('galleryImages' in data) || (data.galleryImages is list && data.galleryImages.size() <= 20 && (data.galleryImages.size() == 0 || data.galleryImages[0] is string))) &&
+      (!('githubUrl' in data) || (data.githubUrl is string && data.githubUrl.size() <= 500)) &&
+      (!('liveUrl' in data) || (data.liveUrl is string && data.liveUrl.size() <= 500)) &&
+      (!('apkUrl' in data) || (data.apkUrl is string && data.apkUrl.size() <= 500)) &&
+      data.featured is bool &&
+      (!('order' in data) || data.order is int) &&
+      data.createdAt is int;
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['name', 'title', 'tagline', 'bio', 'email']) &&
+      data.keys().hasOnly([
+        'name', 'title', 'tagline', 'bio', 'location', 'email', 'phone',
+        'github', 'linkedin', 'twitter', 'avatarUrl', 'resumeUrl', 'skills', 'services'
+      ]) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+      data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 500 &&
+      data.bio is string && data.bio.size() >= 1 && data.bio.size() <= 3000 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      (!('location' in data) || (data.location is string && data.location.size() <= 120)) &&
+      (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+      (!('github' in data) || (data.github is string && data.github.size() <= 500)) &&
+      (!('linkedin' in data) || (data.linkedin is string && data.linkedin.size() <= 500)) &&
+      (!('twitter' in data) || (data.twitter is string && data.twitter.size() <= 500)) &&
+      (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 1000)) &&
+      (!('resumeUrl' in data) || (data.resumeUrl is string && data.resumeUrl.size() <= 1000)) &&
+      (!('skills' in data) || (data.skills is list && data.skills.size() <= 30 && (data.skills.size() == 0 || data.skills[0] is string))) &&
+      (!('services' in data) || (data.services is list && data.services.size() <= 20 && (data.services.size() == 0 || data.services[0] is string)));
+    }
+
+    function isValidContact(data) {
+      return data.keys().hasAll(['name', 'email', 'message', 'createdAt']) &&
+      data.keys().hasOnly(['name', 'email', 'subject', 'message', 'createdAt', 'read']) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      (!('subject' in data) || (data.subject is string && data.subject.size() <= 200)) &&
+      data.message is string && data.message.size() >= 1 && data.message.size() <= 5000 &&
+      data.createdAt is int &&
+      (!('read' in data) || data.read is bool);
+    }
+
+    // Connection test document for SDK boot check
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Public portfolio projects: anyone can read, only verified owner can write
     match /projects/{projectId} {
-      allow read: if true;
-      allow write, create, update, delete: if isOwner();
+      allow get: if isValidId(projectId);
+      allow list: if true;
+      allow create: if isOwner() && isValidId(projectId) && isValidProject(incoming()) && incoming().id == projectId;
+      allow update: if isOwner() && isValidId(projectId) && isValidProject(incoming()) && incoming().id == existing().id;
+      allow delete: if isOwner() && isValidId(projectId);
     }
 
-    // Contact messages collection: Anyone can create (submit contact form), only owner can read/delete
-    match /contacts/{messageId} {
-      allow create: if true;
-      allow read, update, delete: if isOwner();
-    }
-
-    // Profile collection: Public read, Owner write
+    // Public owner profile: anyone can read, only verified owner can write
     match /profile/{profileId} {
-      allow read: if true;
-      allow write, update: if isOwner();
+      allow get: if isValidId(profileId);
+      allow list: if true;
+      allow create, update: if isOwner() && isValidId(profileId) && isValidProfile(incoming());
+      allow delete: if isOwner() && isValidId(profileId);
+    }
+
+    // Contact messages: anyone can submit, only verified owner can read/update/delete
+    match /contacts/{messageId} {
+      allow create: if isValidId(messageId) && isValidContact(incoming()) && (!('read' in incoming()) || incoming().read == false);
+      allow get: if isOwner() && isValidId(messageId);
+      allow list: if isOwner();
+      allow update: if isOwner() && isValidId(messageId) && isValidContact(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isOwner() && isValidId(messageId);
     }
   }
 }

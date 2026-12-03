@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { HeroSection } from './components/portfolio/HeroSection';
@@ -9,19 +9,54 @@ import { ContactSection } from './components/portfolio/ContactSection';
 import { AICopilotModal } from './components/ai/AICopilotModal';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { initialProfile, initialProjects, initialExperience } from './data/mockData';
-import { Project, ProjectCategory } from './types';
+import { Project, ProjectCategory, UserProfile } from './types';
+import { db } from './services/firebase';
+import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { Globe, Smartphone, Cpu, Zap, Layers } from 'lucide-react';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('portfolio');
   const [selectedCategory, setSelectedCategory] = useState<ProjectCategory>('all');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  
+
   const [isAiCopilotOpen, setIsAiCopilotOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
 
-  const [projects] = useState<Project[]>(initialProjects);
+  const [projects, setProjects] = useState<Project[]>(initialProjects);
+  const [profile, setProfile] = useState<UserProfile>(initialProfile);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadPublicPortfolio() {
+      try {
+        const projSnap = await getDocs(collection(db, 'projects'));
+        if (mounted && !projSnap.empty) {
+          const loadedProjects = projSnap.docs
+            .map(d => ({ id: d.id, ...d.data() } as Project))
+            .sort((a, b) => (a.order || 0) - (b.order || 0));
+          setProjects(loadedProjects);
+        }
+      } catch (err) {
+        console.warn('Using bundled projects fallback:', err);
+      }
+
+      try {
+        const profileSnap = await getDoc(doc(db, 'profile', 'ownerProfile'));
+        if (mounted && profileSnap.exists()) {
+          setProfile(profileSnap.data() as UserProfile);
+        }
+      } catch (err) {
+        console.warn('Using bundled profile fallback:', err);
+      }
+    }
+
+    loadPublicPortfolio();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const filteredProjects = selectedCategory === 'all'
     ? projects
@@ -44,7 +79,7 @@ export default function App() {
         {activeTab === 'portfolio' && (
           <>
             <HeroSection
-              profile={initialProfile}
+              profile={profile}
               onExploreProjects={() => {
                 const el = document.getElementById('project-grid-section');
                 el?.scrollIntoView({ behavior: 'smooth' });
@@ -117,7 +152,7 @@ export default function App() {
         )}
 
         {activeTab === 'contact' && (
-          <ContactSection email={initialProfile.email} location={initialProfile.location} />
+          <ContactSection email={profile.email} location={profile.location} />
         )}
       </main>
 
@@ -133,12 +168,19 @@ export default function App() {
       <AICopilotModal
         isOpen={isAiCopilotOpen}
         onClose={() => setIsAiCopilotOpen(false)}
+        profile={profile}
+        projects={projects}
+        experiences={initialExperience}
       />
 
       <AdminDashboard
         isOpen={isAdminOpen}
         onClose={() => setIsAdminOpen(false)}
         onLoginStateChange={setIsAdminLoggedIn}
+        projects={projects}
+        profile={profile}
+        onProjectsUpdate={setProjects}
+        onProfileUpdate={setProfile}
       />
 
     </div>

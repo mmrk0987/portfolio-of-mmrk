@@ -1,35 +1,48 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Lock, LogOut, Plus, Trash2, Edit, MessageSquare, Briefcase, UserCheck, 
-  ShieldAlert, X, Phone, Mail, Globe, Cpu, Smartphone, Zap, Check, 
-  Settings, Image as ImageIcon, Star, ArrowUp, ArrowDown, User 
+import {
+  Lock, LogOut, Plus, Trash2, Edit, MessageSquare, Briefcase, UserCheck,
+  ShieldAlert, X, Phone, Globe, Check, Settings, User, Cloud
 } from 'lucide-react';
-import { auth, db, googleProvider } from '../../services/firebase';
-import { 
-  signInWithPopup, 
-  signOut, 
-  onAuthStateChanged, 
-  RecaptchaVerifier, 
+import {
+  auth, db, googleProvider, isAuthorizedOwner, OperationType, handleFirestoreError
+} from '../../services/firebase';
+import {
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged,
+  RecaptchaVerifier,
   signInWithPhoneNumber,
-  PhoneAuthProvider,
-  linkWithCredential
+  User as FirebaseUser
 } from 'firebase/auth';
-import { collection, getDocs, addDoc, deleteDoc, doc, updateDoc, setDoc } from 'firebase/firestore';
+import { collection, getDocs, deleteDoc, doc, setDoc } from 'firebase/firestore';
 import { Project, ContactMessage, UserProfile } from '../../types';
 import { initialProjects, initialProfile } from '../../data/mockData';
+import { resolveAssetUrl } from '../../utils/assets';
 
 interface AdminDashboardProps {
   isOpen: boolean;
   onClose: () => void;
   onLoginStateChange: (loggedIn: boolean) => void;
+  projects: Project[];
+  profile: UserProfile;
+  onProjectsUpdate: (projects: Project[]) => void;
+  onProfileUpdate: (profile: UserProfile) => void;
 }
 
-export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose, onLoginStateChange }) => {
-  const [user, setUser] = useState<any>(null);
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({
+  isOpen,
+  onClose,
+  onLoginStateChange,
+  projects: externalProjects,
+  profile: externalProfile,
+  onProjectsUpdate,
+  onProfileUpdate
+}) => {
+  const [user, setUser] = useState<FirebaseUser | null>(null);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [activeNav, setActiveNav] = useState<'overview' | 'projects' | 'profile' | 'messages' | 'security'>('overview');
-  
+
   // Phone Auth states
   const [phoneNumber, setPhoneNumber] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
@@ -37,10 +50,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
   const [phoneAuthStep, setPhoneAuthStep] = useState<'phone' | 'code'>('phone');
 
   // Data states
-  const [projects, setProjects] = useState<Project[]>(initialProjects);
+  const [projects, setProjects] = useState<Project[]>(externalProjects.length ? externalProjects : initialProjects);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
-  const [profile, setProfile] = useState<UserProfile>(initialProfile);
-  
+  const [profile, setProfile] = useState<UserProfile>(externalProfile || initialProfile);
+
   // Project editing states
   const [isEditingProject, setIsEditingProject] = useState(false);
   const [currentProject, setCurrentProject] = useState<Partial<Project>>({
@@ -61,9 +74,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    setProjects(externalProjects);
+  }, [externalProjects]);
+
+  useEffect(() => {
+    setProfile(externalProfile);
+  }, [externalProfile]);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (currentUser && !isAuthorizedOwner(currentUser)) {
+        await signOut(auth);
+        setUser(null);
+        onLoginStateChange(false);
+        setError('Access denied: Only the authorized portfolio owner account can access the Admin Panel.');
+        return;
+      }
+
       setUser(currentUser);
-      onLoginStateChange(!!currentUser);
+      onLoginStateChange(Boolean(currentUser));
       if (currentUser) {
         fetchAdminData();
       }
@@ -75,18 +104,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
     try {
       const projSnap = await getDocs(collection(db, 'projects'));
       if (!projSnap.empty) {
-        setProjects(projSnap.docs.map(d => ({ id: d.id, ...d.data() } as Project)).sort((a,b) => (a.order || 0) - (b.order || 0)));
-      }
-      const msgSnap = await getDocs(collection(db, 'contacts'));
-      if (!msgSnap.empty) {
-        setMessages(msgSnap.docs.map(d => ({ id: d.id, ...d.data() } as ContactMessage)));
-      }
-      const profileSnap = await getDocs(collection(db, 'profile'));
-      if (!profileSnap.empty) {
-        setProfile(profileSnap.docs[0].data() as UserProfile);
+        const fetchedProjects = projSnap.docs
+          .map(d => ({ id: d.id, ...d.data() } as Project))
+          .sort((a, b) => (a.order || 0) - (b.order || 0));
+        setProjects(fetchedProjects);
+        onProjectsUpdate(fetchedProjects);
       }
     } catch (err) {
-      console.log('Using local state sync for admin dashboard');
+      handleFirestoreError(err, OperationType.LIST, 'projects');
+    }
+
+    try {
+      const msgSnap = await getDocs(collection(db, 'contacts'));
+      if (!msgSnap.empty) {
+        setMessages(
+          msgSnap.docs
+            .map(d => ({ id: d.id, ...d.data() } as ContactMessage))
+            .sort((a, b) => b.createdAt - a.createdAt)
+        );
+      }
+    } catch (err) {
+      console.error('Failed to load contact inquiries:', err);
+    }
+
+    try {
+      const profileSnap = await getDocs(collection(db, 'profile'));
+      if (!profileSnap.empty) {
+        const loadedProfile = profileSnap.docs[0].data() as UserProfile;
+        setProfile(loadedProfile);
+        onProfileUpdate(loadedProfile);
+      }
+    } catch (err) {
+      console.error('Failed to load owner profile:', err);
     }
   };
 
@@ -94,7 +143,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
   const handleGoogleLogin = async () => {
     setError('');
     try {
-      await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (!isAuthorizedOwner(cred.user)) {
+        await signOut(auth);
+        setError('Access denied: This Google account is not authorized for admin access.');
+        return;
+      }
       setSuccessMsg('Successfully signed in with Google!');
     } catch (err: any) {
       setError(err.message || 'Google sign-in failed.');
@@ -105,8 +159,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
   const setupRecaptcha = () => {
     if (!(window as any).recaptchaVerifier) {
       (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'invisible',
-        'callback': () => {}
+        size: 'invisible',
+        callback: () => {}
       });
     }
   };
@@ -131,7 +185,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
     e.preventDefault();
     setError('');
     try {
-      await confirmationResult.confirm(verificationCode);
+      const cred = await confirmationResult.confirm(verificationCode);
+      if (!isAuthorizedOwner(cred.user)) {
+        await signOut(auth);
+        setError('Access denied: This phone number is not authorized as the portfolio owner.');
+        return;
+      }
       setSuccessMsg('Phone authentication successful!');
     } catch (err: any) {
       setError(err.message || 'Invalid verification code.');
@@ -146,67 +205,96 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
   // Project CRUD operations
   const handleSaveProject = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    const rawId = currentProject.id || `proj-${Date.now()}`;
+    const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 128);
+    const title = (currentProject.title || 'Untitled Project').trim().slice(0, 160);
+    const slug = (currentProject.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project').slice(0, 160);
+
     const newProj: Project = {
-      id: currentProject.id || `proj-${Date.now()}`,
-      title: currentProject.title || 'Untitled Project',
-      slug: currentProject.slug || currentProject.title?.toLowerCase().replace(/\s+/g, '-') || 'project',
-      category: currentProject.category as any || 'web',
-      summary: currentProject.summary || '',
-      description: currentProject.description || '',
-      techStack: currentProject.techStack || [],
-      metrics: currentProject.metrics || [],
-      imageUrl: currentProject.imageUrl || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=800',
-      galleryImages: currentProject.galleryImages || [],
-      githubUrl: currentProject.githubUrl || '',
-      liveUrl: currentProject.liveUrl || '',
-      apkUrl: currentProject.apkUrl || '',
+      id: safeId,
+      title,
+      slug,
+      category: (currentProject.category as Project['category']) || 'web',
+      summary: (currentProject.summary || '').trim().slice(0, 500),
+      description: (currentProject.description || '').trim().slice(0, 5000),
+      techStack: (currentProject.techStack || []).slice(0, 20),
+      metrics: (currentProject.metrics || []).slice(0, 10),
+      imageUrl: resolveAssetUrl(currentProject.imageUrl || '/assets/aistudio/Screenshot_20261201_041701_com.android.chrome_7b5bb6e7.jpg').slice(0, 1000),
+      galleryImages: (currentProject.galleryImages || []).map(resolveAssetUrl).slice(0, 20),
+      githubUrl: (currentProject.githubUrl || '').slice(0, 500),
+      liveUrl: (currentProject.liveUrl || '').slice(0, 500),
+      apkUrl: (currentProject.apkUrl || '').slice(0, 500),
       featured: !!currentProject.featured,
-      order: currentProject.order || projects.length + 1,
-      createdAt: currentProject.createdAt || Date.now()
+      order: Math.trunc(currentProject.order ?? projects.length + 1),
+      createdAt: Math.trunc(currentProject.createdAt || Date.now())
     };
 
     try {
       await setDoc(doc(db, 'projects', newProj.id), newProj);
-      if (currentProject.id) {
-        setProjects(projects.map(p => p.id === newProj.id ? newProj : p));
-      } else {
-        setProjects([newProj, ...projects]);
-      }
+      const updated = currentProject.id
+        ? projects.map(p => (p.id === newProj.id ? newProj : p))
+        : [newProj, ...projects];
+      setProjects(updated);
+      onProjectsUpdate(updated);
       setIsEditingProject(false);
-      setSuccessMsg('Project saved successfully!');
-    } catch (err) {
-      // Local fallback
-      if (currentProject.id) {
-        setProjects(projects.map(p => p.id === newProj.id ? newProj : p));
-      } else {
-        setProjects([newProj, ...projects]);
+      setSuccessMsg('Project saved to Firestore!');
+    } catch (err: any) {
+      setError('Failed to save project to Firestore. Please verify owner permissions.');
+      try {
+        handleFirestoreError(err, OperationType.WRITE, `projects/${newProj.id}`);
+      } catch {
+        // Logged structured Firestore error
       }
-      setIsEditingProject(false);
-      setSuccessMsg('Project saved locally!');
     }
   };
 
   const handleDeleteProject = async (id: string) => {
+    setError('');
     try {
       await deleteDoc(doc(db, 'projects', id));
-      setProjects(projects.filter(p => p.id !== id));
+      const updated = projects.filter(p => p.id !== id);
+      setProjects(updated);
+      onProjectsUpdate(updated);
       setDeleteConfirmId(null);
-      setSuccessMsg('Project deleted successfully.');
-    } catch (err) {
-      setProjects(projects.filter(p => p.id !== id));
-      setDeleteConfirmId(null);
-      setSuccessMsg('Project deleted locally.');
+      setSuccessMsg('Project deleted from Firestore.');
+    } catch (err: any) {
+      setError('Failed to delete project from Firestore.');
+      try {
+        handleFirestoreError(err, OperationType.DELETE, `projects/${id}`);
+      } catch {
+        // Logged structured Firestore error
+      }
     }
   };
 
   // Save Profile
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    const sanitizedProfile: UserProfile = {
+      ...profile,
+      name: profile.name.trim().slice(0, 120),
+      title: profile.title.trim().slice(0, 200),
+      tagline: profile.tagline.trim().slice(0, 500),
+      bio: profile.bio.trim().slice(0, 3000),
+      email: profile.email.trim().slice(0, 160),
+      phone: profile.phone.trim().slice(0, 40),
+      location: profile.location.trim().slice(0, 120),
+      avatarUrl: resolveAssetUrl(profile.avatarUrl).slice(0, 1000)
+    };
     try {
-      await setDoc(doc(db, 'profile', 'ownerProfile'), profile);
-      setSuccessMsg('Owner profile updated successfully!');
-    } catch (err) {
-      setSuccessMsg('Owner profile updated locally!');
+      await setDoc(doc(db, 'profile', 'ownerProfile'), sanitizedProfile);
+      setProfile(sanitizedProfile);
+      onProfileUpdate(sanitizedProfile);
+      setSuccessMsg('Owner profile updated in Firestore!');
+    } catch (err: any) {
+      setError('Failed to update profile in Firestore.');
+      try {
+        handleFirestoreError(err, OperationType.WRITE, 'profile/ownerProfile');
+      } catch {
+        // Logged structured Firestore error
+      }
     }
   };
 
@@ -214,7 +302,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-      <div 
+      <div
         className="bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-6xl w-full h-[92vh] flex flex-col shadow-2xl shadow-cyan-500/20 overflow-hidden relative"
         onClick={(e) => e.stopPropagation()}
       >
@@ -294,7 +382,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
                           required
                           value={phoneNumber}
                           onChange={(e) => setPhoneNumber(e.target.value)}
-                          placeholder="+1 555 123 4567"
+                          placeholder="+880 1606-665209"
                           className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500"
                         />
                       </div>
@@ -393,7 +481,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
                     }`}
                   >
                     <Settings className="w-4 h-4" />
-                    <span>Security & Auth</span>
+                    <span>Security & Hosting</span>
                   </button>
                 </div>
 
@@ -410,7 +498,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
 
               {/* Main Panel Area */}
               <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
-                
+
+                {error && (
+                  <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <ShieldAlert className="w-5 h-5 shrink-0" />
+                      <span>{error}</span>
+                    </div>
+                    <button onClick={() => setError('')}><X className="w-4 h-4" /></button>
+                  </div>
+                )}
+
                 {successMsg && (
                   <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -426,7 +524,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
                   <div className="space-y-6">
                     <div>
                       <h4 className="text-2xl font-bold text-white mb-1">Dashboard Overview</h4>
-                      <p className="text-slate-400 text-sm">Welcome back, Owner. Here is your portfolio health and activity summary.</p>
+                      <p className="text-slate-400 text-sm">Welcome back, Md Mahfujur Rahman Khan. Here is your portfolio health and activity summary.</p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -444,9 +542,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
                         <span className="text-xs font-mono text-cyan-400 uppercase block mb-1">Auth Status</span>
                         <span className="text-lg font-bold text-emerald-400 flex items-center gap-2 mt-1">
                           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                          Secure Owner UID
+                          Verified Owner
                         </span>
-                        <span className="text-xs text-slate-500 block mt-1">Rules Enforced</span>
+                        <span className="text-xs text-slate-500 block mt-1">Spark Free Hosting Ready</span>
                       </div>
                     </div>
                   </div>
@@ -552,7 +650,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
                               required
                               value={currentProject.imageUrl || ''}
                               onChange={(e) => setCurrentProject({ ...currentProject, imageUrl: e.target.value })}
-                              placeholder="/public/assets/aistudio/... or https://"
+                              placeholder="/assets/aistudio/... or https://"
                               className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm"
                             />
                           </div>
@@ -634,7 +732,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
                         {projects.map((proj) => (
                           <div key={proj.id} className="p-4 sm:p-6 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                             <div className="flex items-center gap-4">
-                              <img src={proj.imageUrl} alt={proj.title} className="w-16 h-16 rounded-xl object-cover shrink-0" />
+                              <img src={resolveAssetUrl(proj.imageUrl)} alt={proj.title} className="w-16 h-16 rounded-xl object-cover shrink-0" />
                               <div>
                                 <div className="flex items-center gap-2">
                                   <h5 className="font-bold text-white text-base">{proj.title}</h5>
@@ -656,7 +754,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
                                 <Edit className="w-4 h-4 text-cyan-400" />
                                 <span>Edit</span>
                               </button>
-                              
+
                               {deleteConfirmId === proj.id ? (
                                 <div className="flex items-center gap-1 bg-red-500/20 border border-red-500/40 p-1 rounded-xl">
                                   <button
@@ -802,12 +900,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
                   </div>
                 )}
 
-                {/* SECURITY & AUTH TAB */}
+                {/* SECURITY & HOSTING TAB */}
                 {activeNav === 'security' && (
                   <div className="space-y-6">
                     <div>
-                      <h4 className="text-2xl font-bold text-white mb-1">Authentication & Security Settings</h4>
-                      <p className="text-slate-400 text-sm">Manage Firebase Auth access rules and linked sign-in methods.</p>
+                      <h4 className="text-2xl font-bold text-white mb-1">Security & Free Firebase Hosting</h4>
+                      <p className="text-slate-400 text-sm">Manage Firebase Auth access rules and static Spark-plan hosting configuration.</p>
                     </div>
 
                     <div className="bg-slate-950 p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6">
@@ -816,13 +914,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isOpen, onClose,
                           <span className="font-bold text-white block text-sm">Current Owner UID</span>
                           <span className="text-xs font-mono text-cyan-400">{user?.uid || 'Unknown'}</span>
                         </div>
-                        <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-mono border border-emerald-500/30">Verified</span>
+                        <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-mono border border-emerald-500/30">Verified Owner</span>
                       </div>
 
-                      <div className="space-y-3">
-                        <h5 className="font-bold text-white text-sm">Firestore Security Rules Status</h5>
+                      <div className="p-4 rounded-2xl bg-cyan-500/5 border border-cyan-500/25 space-y-2">
+                        <div className="flex items-center gap-2 text-cyan-300 font-semibold text-sm">
+                          <Cloud className="w-4 h-4" />
+                          <span>Static Firebase Hosting (Spark Plan — No Billing Required)</span>
+                        </div>
+                        <p className="text-slate-300 text-xs leading-relaxed">
+                          This app is configured with <code className="text-cyan-300">firebase.json</code> and <code className="text-cyan-300">.firebaserc</code> for static SPA hosting on project <code className="text-cyan-300">gen-lang-client-0586911943</code>. Build with <code className="text-cyan-300">npm run build:hosting</code> and deploy with <code className="text-cyan-300">firebase deploy --only hosting</code> without enabling Cloud Billing.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h5 className="font-bold text-white text-sm">Firestore Security Rules</h5>
                         <p className="text-slate-400 text-xs leading-relaxed">
-                          Firestore rules (`/firestore.rules`) are configured to allow public read access for projects and profile data, while write, update, and delete actions are strictly restricted to authenticated owner sessions.
+                          Deployed rules enforce verified owner checks (<code className="text-slate-300">email_verified == true</code>) and strict schema validation for <code className="text-slate-300">projects</code>, <code className="text-slate-300">profile</code>, and <code className="text-slate-300">contacts</code>.
                         </p>
                       </div>
                     </div>

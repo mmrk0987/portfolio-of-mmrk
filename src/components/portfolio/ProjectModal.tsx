@@ -1,6 +1,7 @@
-import React from 'react';
-import { X, ExternalLink, Github, Zap, Cpu, Smartphone, Globe, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, ExternalLink, Github, Zap, Download, Images } from 'lucide-react';
 import { Project } from '../../types';
+import { resolveAssetUrl } from '../../utils/assets';
 
 interface ProjectModalProps {
   project: Project | null;
@@ -8,10 +9,26 @@ interface ProjectModalProps {
 }
 
 export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
+  const [activeImage, setActiveImage] = useState<string>('');
+
+  useEffect(() => {
+    if (project) {
+      setActiveImage(resolveAssetUrl(project.imageUrl));
+    }
+  }, [project]);
+
   if (!project) return null;
 
+  const allImages = [
+    resolveAssetUrl(project.imageUrl),
+    ...(project.galleryImages || []).map(resolveAssetUrl)
+  ].filter(Boolean);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn"
+      onClick={onClose}
+    >
       <div 
         className="bg-slate-900 border border-cyan-500/30 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl shadow-cyan-500/20 relative"
         onClick={(e) => e.stopPropagation()}
@@ -27,11 +44,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
         {/* Header Image */}
         <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-slate-950">
           <img
-            src={project.imageUrl}
+            src={activeImage || resolveAssetUrl(project.imageUrl)}
             alt={project.title}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain sm:object-cover transition-all duration-300"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/35 to-transparent pointer-events-none" />
           
           <div className="absolute bottom-6 left-6 right-6">
             <span className="inline-block px-3 py-1 rounded-full text-xs font-mono uppercase tracking-wider bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 mb-3">
@@ -42,6 +59,32 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
             </h2>
           </div>
         </div>
+
+        {/* Interactive Gallery Thumbnails */}
+        {allImages.length > 1 && (
+          <div className="px-6 sm:px-8 pt-5">
+            <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 uppercase tracking-wider mb-3">
+              <Images className="w-4 h-4" />
+              <span>Project Gallery ({allImages.length})</span>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto pb-2">
+              {allImages.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveImage(imgUrl)}
+                  className={`relative w-20 h-14 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
+                    activeImage === imgUrl
+                      ? 'border-cyan-400 shadow-md shadow-cyan-500/30 scale-105'
+                      : 'border-slate-800 opacity-65 hover:opacity-100'
+                  }`}
+                >
+                  <img src={imgUrl} alt={`${project.title} ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Modal Body */}
         <div className="p-6 sm:p-8 space-y-6">
@@ -82,7 +125,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
           </div>
 
           {/* Action Links */}
-          <div className="flex items-center gap-4 pt-6 border-t border-slate-800">
+          <div className="flex flex-wrap items-center gap-3 pt-6 border-t border-slate-800">
             {project.githubUrl && (
               <a
                 href={project.githubUrl}
@@ -92,6 +135,17 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
               >
                 <Github className="w-5 h-5" />
                 <span>View Source Code</span>
+              </a>
+            )}
+            {project.apkUrl && (
+              <a
+                href={project.apkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold flex items-center gap-2 hover:bg-emerald-500/25 transition-all"
+              >
+                <Download className="w-5 h-5" />
+                <span>Download APK</span>
               </a>
             )}
             {project.liveUrl && (

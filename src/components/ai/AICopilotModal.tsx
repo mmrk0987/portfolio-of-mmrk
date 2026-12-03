@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import { X, Send, Sparkles, Bot, User, Loader2 } from 'lucide-react';
+import { Project, ExperienceItem, UserProfile } from '../../types';
 
 interface AICopilotModalProps {
   isOpen: boolean;
   onClose: () => void;
+  profile: UserProfile;
+  projects: Project[];
+  experiences: ExperienceItem[];
 }
 
 interface Message {
@@ -11,7 +15,47 @@ interface Message {
   text: string;
 }
 
-export const AICopilotModal: React.FC<AICopilotModalProps> = ({ isOpen, onClose }) => {
+function buildStaticPortfolioAnswer(
+  query: string,
+  profile: UserProfile,
+  projects: Project[],
+  experiences: ExperienceItem[]
+): string {
+  const q = query.toLowerCase();
+
+  if (q.includes('contact') || q.includes('email') || q.includes('hire') || q.includes('reach')) {
+    return `You can reach ${profile.name} directly at ${profile.email} or via the Contact tab on this portfolio.`;
+  }
+
+  if (q.includes('skill') || q.includes('stack') || q.includes('tech')) {
+    return `${profile.name}'s core technical stack includes: ${profile.skills.join(', ')}.`;
+  }
+
+  if (q.includes('experience') || q.includes('work') || q.includes('career') || q.includes('plant') || q.includes('power') || q.includes('turbine') || q.includes('jms')) {
+    const expSummary = experiences.map(e => `${e.role} at ${e.company} (${e.period})`).join('; ');
+    const engProjects = projects.filter(p => p.category === 'engineering' || p.category === 'web').map(p => p.title).join(', ');
+    return `Experience: ${expSummary}. Key industrial & engineering work includes: ${engProjects}.`;
+  }
+
+  if (q.includes('android') || q.includes('mobile') || q.includes('car hisab') || q.includes('app')) {
+    const androidProjects = projects.filter(p => p.category === 'android');
+    return `Android & Mobile Portfolio (${androidProjects.length} projects): ${androidProjects.map(p => `${p.title} — ${p.summary}`).join(' | ')}`;
+  }
+
+  if (q.includes('project') || q.includes('web') || q.includes('maintex')) {
+    return `Featured projects in Portfolio of Mmrk: ${projects.map(p => `${p.title} (${p.category.toUpperCase()})`).join(', ')}. Click any project card to inspect screenshots and technical details.`;
+  }
+
+  return `${profile.name} is an ${profile.title}. ${profile.bio} Currently showcasing ${projects.length} projects across Web, Android, and Power Generation Engineering. Ask about projects, skills, power engineering experience, or contact details!`;
+}
+
+export const AICopilotModal: React.FC<AICopilotModalProps> = ({
+  isOpen,
+  onClose,
+  profile,
+  projects,
+  experiences
+}) => {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'model',
@@ -44,19 +88,32 @@ export const AICopilotModal: React.FC<AICopilotModalProps> = ({ isOpen, onClose 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: userMsg, history: historyForApi })
       });
-      const data = await res.json();
 
-      setMessages([...newMessages, { role: 'model', text: data.reply || "I'm here to help you explore the portfolio!" }]);
-    } catch (err) {
-      console.error(err);
-      setMessages([...newMessages, { role: 'model', text: "Sorry, I encountered an error communicating with the AI service. Please try again." }]);
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        const data = await res.json();
+        setMessages([
+          ...newMessages,
+          { role: 'model', text: data.reply || buildStaticPortfolioAnswer(userMsg, profile, projects, experiences) }
+        ]);
+      } else {
+        // Static Firebase Hosting (Spark Free Plan) fallback without server backend
+        const localReply = buildStaticPortfolioAnswer(userMsg, profile, projects, experiences);
+        setMessages([...newMessages, { role: 'model', text: localReply }]);
+      }
+    } catch {
+      const localReply = buildStaticPortfolioAnswer(userMsg, profile, projects, experiences);
+      setMessages([...newMessages, { role: 'model', text: localReply }]);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn"
+      onClick={onClose}
+    >
       <div 
         className="bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-2xl w-full h-[600px] flex flex-col shadow-2xl shadow-cyan-500/20 overflow-hidden relative"
         onClick={(e) => e.stopPropagation()}
@@ -71,7 +128,7 @@ export const AICopilotModal: React.FC<AICopilotModalProps> = ({ isOpen, onClose 
             </div>
             <div>
               <h3 className="font-bold text-white text-base">AI Portfolio Copilot</h3>
-              <p className="text-xs text-cyan-400 font-mono">Powered by Google Gemini 2.5 Flash</p>
+              <p className="text-xs text-cyan-400 font-mono">Portfolio of Mmrk Assistant</p>
             </div>
           </div>
           <button

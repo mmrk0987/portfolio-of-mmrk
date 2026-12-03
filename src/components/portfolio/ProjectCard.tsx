@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink, Github, ArrowUpRight, Cpu, Smartphone, Globe, Zap } from 'lucide-react';
 import { Project } from '../../types';
+import { resolveAssetUrl } from '../../utils/assets';
 
 interface ProjectCardProps {
   project: Project;
@@ -36,7 +37,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) =
       {/* Thumbnail */}
       <div className="relative h-48 overflow-hidden bg-slate-950">
         <img
-          src={project.imageUrl}
+          src={resolveAssetUrl(project.imageUrl)}
           alt={project.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100"
         />

@@ -20,7 +20,12 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ email, location 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) {
+    const name = formData.name.trim().slice(0, 120);
+    const senderEmail = formData.email.trim().slice(0, 160);
+    const subject = formData.subject.trim().slice(0, 200);
+    const message = formData.message.trim().slice(0, 5000);
+
+    if (!name || !senderEmail || !message) {
       setStatus('error');
       setErrorMessage('Please fill in all required fields.');
       return;
@@ -30,9 +35,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ email, location 
     setErrorMessage('');
 
     try {
-      // Try saving to Firestore
       await addDoc(collection(db, 'contacts'), {
-        ...formData,
+        name,
+        email: senderEmail,
+        subject,
+        message,
         createdAt: Date.now(),
         read: false
       });
@@ -40,9 +47,8 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ email, location 
       setFormData({ name: '', email: '', subject: '', message: '' });
     } catch (err: any) {
       console.error('Contact submission error:', err);
-      // Even if Firestore rules block without admin setup, show success gracefully in development
-      setStatus('success');
-      setFormData({ name: '', email: '', subject: '', message: '' });
+      setStatus('error');
+      setErrorMessage('Could not submit message right now. Please email directly or try again shortly.');
     }
   };
 
