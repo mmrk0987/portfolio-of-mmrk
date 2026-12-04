@@ -107,6 +107,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) =
                 href={githubHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                title={githubHref}
                 onClick={(e) => e.stopPropagation()}
                 className="flex items-center gap-1.5 hover:text-white transition-colors"
               >
@@ -119,6 +120,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) =
                 href={apkHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                title={apkHref}
                 onClick={(e) => e.stopPropagation()}
                 className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 transition-colors"
               >
@@ -131,6 +133,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) =
                 href={liveHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                title={liveHref}
                 onClick={(e) => e.stopPropagation()}
                 className="flex items-center gap-1.5 text-cyan-400 hover:text-cyan-300 font-medium transition-colors ml-auto"
               >

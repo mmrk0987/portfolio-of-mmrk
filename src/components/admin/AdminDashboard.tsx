@@ -174,12 +174,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       setUser(currentUser);
       onLoginStateChange(Boolean(currentUser));
-      if (currentUser) {
+      if (currentUser && isOpen) {
         await fetchAdminData();
       }
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (isOpen && user) {
+      fetchAdminData();
+    }
+  }, [isOpen, user?.uid]);
 
   const ensurePortfolioSeededFlag = async () => {
     try {
@@ -1216,7 +1222,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   type="text"
                                   value={currentProject.liveUrl || ''}
                                   onChange={(e) => setCurrentProject({ ...currentProject, liveUrl: e.target.value })}
-                                  placeholder="https://my-demo.web.app"
+                                  placeholder="https://maintex-app.web.app"
                                   className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white text-sm focus:outline-none focus:border-cyan-500"
                                 />
                                 {normalizeExternalUrl(currentProject.liveUrl) && (
@@ -1231,6 +1237,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   </a>
                                 )}
                               </div>
+                              {normalizeExternalUrl(currentProject.liveUrl) && (
+                                <p className="text-[11px] font-mono text-cyan-400/90 mt-1.5 truncate">
+                                  Opens: {normalizeExternalUrl(currentProject.liveUrl)}
+                                </p>
+                              )}
+                              {typeof window !== 'undefined' &&
+                                normalizeExternalUrl(currentProject.liveUrl).startsWith(window.location.origin) && (
+                                  <p className="text-[11px] text-amber-300 mt-1">
+                                    Warning: This URL matches your portfolio&apos;s own domain, so clicking Live Demo will reopen this portfolio.
+                                  </p>
+                                )}
                             </div>
                             <div>
                               <label className="block text-xs font-mono text-slate-400 uppercase mb-2">APK / Download URL</label>
