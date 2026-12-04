@@ -5,12 +5,37 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+let earlyDeferredPrompt: BeforeInstallPromptEvent | null = null;
+const promptSubscribers = new Set<(event: BeforeInstallPromptEvent | null) => void>();
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e: Event) => {
+    e.preventDefault();
+    earlyDeferredPrompt = e as BeforeInstallPromptEvent;
+    promptSubscribers.forEach((cb) => cb(earlyDeferredPrompt));
+  });
+
+  window.addEventListener('appinstalled', () => {
+    earlyDeferredPrompt = null;
+    promptSubscribers.forEach((cb) => cb(null));
+  });
+}
+
 export function usePWAInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(
+    () => earlyDeferredPrompt
+  );
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isInIframe, setIsInIframe] = useState(false);
 
   useEffect(() => {
+    try {
+      setIsInIframe(window.self !== window.top);
+    } catch {
+      setIsInIframe(true);
+    }
+
     const mediaQuery = window.matchMedia('(display-mode: standalone)');
     const checkStandalone = () =>
       mediaQuery.matches ||
@@ -24,12 +49,19 @@ export function usePWAInstall() {
       (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
     setIsIOS(isIOSDevice);
 
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    if (earlyDeferredPrompt) {
+      setDeferredPrompt(earlyDeferredPrompt);
+    }
+
+    const handlePromptUpdate = (event: BeforeInstallPromptEvent | null) => {
+      setDeferredPrompt(event);
+      if (event === null && checkStandalone()) {
+        setIsInstalled(true);
+      }
     };
 
     const handleAppInstalled = () => {
+      earlyDeferredPrompt = null;
       setIsInstalled(true);
       setDeferredPrompt(null);
     };
@@ -38,22 +70,24 @@ export function usePWAInstall() {
       setIsInstalled(checkStandalone());
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    promptSubscribers.add(handlePromptUpdate);
     window.addEventListener('appinstalled', handleAppInstalled);
     mediaQuery.addEventListener('change', handleDisplayModeChange);
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      promptSubscribers.delete(handlePromptUpdate);
       window.removeEventListener('appinstalled', handleAppInstalled);
       mediaQuery.removeEventListener('change', handleDisplayModeChange);
     };
   }, []);
 
   const install = async () => {
-    if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    const promptEvent = deferredPrompt || earlyDeferredPrompt;
+    if (!promptEvent) return false;
+    await promptEvent.prompt();
+    const { outcome } = await promptEvent.userChoice;
     if (outcome === 'accepted') {
+      earlyDeferredPrompt = null;
       setIsInstalled(true);
       setDeferredPrompt(null);
       return true;
@@ -65,6 +99,7 @@ export function usePWAInstall() {
     isInstallable: !!deferredPrompt,
     isInstalled,
     isIOS,
+    isInIframe,
     install,
   };
 }
