@@ -20,6 +20,7 @@ import { Project, ContactMessage, UserProfile } from '../../types';
 import { initialProjects, initialProfile } from '../../data/mockData';
 import { resolveAssetUrl, normalizeExternalUrl } from '../../utils/assets';
 import { processImageFileForUpload } from '../../utils/imageUpload';
+import { writeCachedProjects, writeCachedProfile } from '../../utils/portfolioCache';
 
 interface AdminDashboardProps {
   isOpen: boolean;
@@ -109,7 +110,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [phoneAuthStep, setPhoneAuthStep] = useState<'phone' | 'code'>('phone');
 
   // Data states
-  const [projects, setProjects] = useState<Project[]>(externalProjects.length ? externalProjects : initialProjects);
+  const [projects, setProjects] = useState<Project[]>(externalProjects);
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [profile, setProfile] = useState<UserProfile>({ ...initialProfile, ...externalProfile });
   const [skillsText, setSkillsText] = useState((externalProfile.skills || initialProfile.skills).join(', '));
@@ -221,6 +222,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         const sorted = sortProjectsByOrder(seededList);
         setProjects(sorted);
         onProjectsUpdate(sorted);
+        writeCachedProjects(sorted, true);
       } else {
         const fetchedProjects = sortProjectsByOrder(
           projSnap.docs.map(d => ({ id: d.id, ...d.data() } as Project))
@@ -230,6 +232,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
         setProjects(fetchedProjects);
         onProjectsUpdate(fetchedProjects);
+        writeCachedProjects(fetchedProjects, true);
       }
     } catch (err) {
       setError('Failed to load projects from Firestore. Please check permissions.');
@@ -259,6 +262,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         setSkillsText((loadedProfile.skills || []).join(', '));
         setServicesText((loadedProfile.services || []).join(', '));
         onProfileUpdate(loadedProfile);
+        writeCachedProfile(loadedProfile);
       } else {
         const profileSnap = await getDocs(collection(db, 'profile'));
         if (!profileSnap.empty) {
@@ -267,6 +271,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           setSkillsText((loadedProfile.skills || []).join(', '));
           setServicesText((loadedProfile.services || []).join(', '));
           onProfileUpdate(loadedProfile);
+          writeCachedProfile(loadedProfile);
         }
       }
     } catch (err) {

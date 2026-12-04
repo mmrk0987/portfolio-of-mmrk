@@ -3,6 +3,7 @@ import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { HeroSection } from './components/portfolio/HeroSection';
 import { ProjectCard } from './components/portfolio/ProjectCard';
+import { ProjectCardSkeleton } from './components/portfolio/ProjectCardSkeleton';
 import { ProjectModal } from './components/portfolio/ProjectModal';
 import { ExperienceSection } from './components/portfolio/ExperienceSection';
 import { ContactSection } from './components/portfolio/ContactSection';
@@ -12,9 +13,17 @@ import { initialProfile, initialProjects, initialExperience } from './data/mockD
 import { Project, ProjectCategory, UserProfile } from './types';
 import { db } from './services/firebase';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
+import {
+  readCachedProjects,
+  writeCachedProjects,
+  readCachedProfile,
+  writeCachedProfile
+} from './utils/portfolioCache';
 import { Globe, Smartphone, Cpu, Zap, Layers } from 'lucide-react';
+import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 
 export default function App() {
+  const [initialCache] = useState(() => readCachedProjects());
   const [activeTab, setActiveTab] = useState<string>('portfolio');
   const [selectedCategory, setSelectedCategory] = useState<ProjectCategory>('all');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -23,8 +32,16 @@ export default function App() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
 
-  const [projects, setProjects] = useState<Project[]>(initialProjects);
-  const [profile, setProfile] = useState<UserProfile>(initialProfile);
+  const [projects, setProjects] = useState<Project[]>(() =>
+    initialCache ? initialCache.projects : []
+  );
+  const [isProjectsLoading, setIsProjectsLoading] = useState<boolean>(
+    () => !initialCache
+  );
+  const [profile, setProfile] = useState<UserProfile>(() => {
+    const cachedProf = readCachedProfile();
+    return cachedProf ? { ...initialProfile, ...cachedProf } : initialProfile;
+  });
 
   useEffect(() => {
     let mounted = true;
@@ -46,19 +63,32 @@ export default function App() {
               .map(d => ({ id: d.id, ...d.data() } as Project))
               .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
             setProjects(loadedProjects);
+            writeCachedProjects(loadedProjects, true);
+          } else if (!initialCache) {
+            // Unseeded fresh database with no local cache: show bundled preview projects
+            setProjects(initialProjects);
           }
         }
       } catch (err) {
-        console.warn('Using bundled projects fallback:', err);
+        console.warn('Could not fetch live projects from Firestore:', err);
+        if (mounted && !initialCache) {
+          setProjects(initialProjects);
+        }
+      } finally {
+        if (mounted) {
+          setIsProjectsLoading(false);
+        }
       }
 
       try {
         const profileSnap = await getDoc(doc(db, 'profile', 'ownerProfile'));
         if (mounted && profileSnap.exists()) {
-          setProfile({ ...initialProfile, ...(profileSnap.data() as UserProfile) });
+          const merged = { ...initialProfile, ...(profileSnap.data() as UserProfile) };
+          setProfile(merged);
+          writeCachedProfile(merged);
         }
       } catch (err) {
-        console.warn('Using bundled profile fallback:', err);
+        console.warn('Using cached/bundled profile fallback:', err);
       }
     }
 
@@ -67,6 +97,17 @@ export default function App() {
       mounted = false;
     };
   }, []);
+
+  const handleProjectsUpdate = (nextProjects: Project[]) => {
+    setProjects(nextProjects);
+    setIsProjectsLoading(false);
+    writeCachedProjects(nextProjects, true);
+  };
+
+  const handleProfileUpdate = (nextProfile: UserProfile) => {
+    setProfile(nextProfile);
+    writeCachedProfile(nextProfile);
+  };
 
   const filteredProjects = selectedCategory === 'all'
     ? projects
@@ -137,20 +178,30 @@ export default function App() {
               </div>
 
               {/* Projects Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {filteredProjects.map((project) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    onSelect={(proj) => setSelectedProject(proj)}
-                  />
-                ))}
-              </div>
-
-              {filteredProjects.length === 0 && (
-                <div className="py-20 text-center text-slate-500 text-sm">
-                  No projects found in this category.
+              {isProjectsLoading ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" aria-busy="true" aria-label="Loading projects">
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <ProjectCardSkeleton key={idx} />
+                  ))}
                 </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {filteredProjects.map((project) => (
+                      <ProjectCard
+                        key={project.id}
+                        project={project}
+                        onSelect={(proj) => setSelectedProject(proj)}
+                      />
+                    ))}
+                  </div>
+
+                  {filteredProjects.length === 0 && (
+                    <div className="py-20 text-center text-slate-500 text-sm">
+                      No projects found in this category.
+                    </div>
+                  )}
+                </>
               )}
 
             </div>
@@ -189,9 +240,11 @@ export default function App() {
         onLoginStateChange={setIsAdminLoggedIn}
         projects={projects}
         profile={profile}
-        onProjectsUpdate={setProjects}
-        onProfileUpdate={setProfile}
+        onProjectsUpdate={handleProjectsUpdate}
+        onProfileUpdate={handleProfileUpdate}
       />
+
+      <OfflineIndicator />
 
     </div>
   );

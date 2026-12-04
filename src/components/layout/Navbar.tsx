@@ -1,5 +1,6 @@
 import React from 'react';
 import { Cpu, Terminal, Shield, MessageSquareCode, Lock, UserCog } from 'lucide-react';
+import { PWAInstallButton } from '../pwa/PWAInstallButton';
 
 interface NavbarProps {
   activeTab: string;
@@ -71,7 +72,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <PWAInstallButton />
+
           <button
             onClick={onOpenAiCopilot}
             className="relative group px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600/20 to-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-sm font-medium flex items-center gap-2 hover:bg-cyan-500/30 transition-all duration-300 shadow-lg shadow-cyan-500/10"

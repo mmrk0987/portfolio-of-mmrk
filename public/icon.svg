@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A0F1D" />
+      <stop offset="100%" stop-color="#111C35" />
+    </linearGradient>
+    <linearGradient id="accent-grad" x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+    <linearGradient id="glow-grad" x1="160" y1="140" x2="352" y2="372" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed dark slate background -->
+  <rect width="512" height="512" rx="112" fill="url(#bg-grad)" />
+
+  <!-- Subtle outer ring -->
+  <rect x="28" y="28" width="456" height="456" rx="92" stroke="url(#accent-grad)" stroke-opacity="0.35" stroke-width="6" />
+
+  <!-- Microchip frame -->
+  <rect x="116" y="116" width="280" height="280" rx="52" fill="#0D1528" stroke="url(#accent-grad)" stroke-width="14" />
+
+  <!-- CPU Pins Top & Bottom -->
+  <line x1="196" y1="74" x2="196" y2="116" stroke="#22D3EE" stroke-width="14" stroke-linecap="round" />
+  <line x1="256" y1="74" x2="256" y2="116" stroke="#3B82F6" stroke-width="14" stroke-linecap="round" />
+  <line x1="316" y1="74" x2="316" y2="116" stroke="#22D3EE" stroke-width="14" stroke-linecap="round" />
+
+  <line x1="196" y1="396" x2="196" y2="438" stroke="#22D3EE" stroke-width="14" stroke-linecap="round" />
+  <line x1="256" y1="396" x2="256" y2="438" stroke="#3B82F6" stroke-width="14" stroke-linecap="round" />
+  <line x1="316" y1="396" x2="316" y2="438" stroke="#22D3EE" stroke-width="14" stroke-linecap="round" />
+
+  <!-- CPU Pins Left & Right -->
+  <line x1="74" y1="196" x2="116" y2="196" stroke="#22D3EE" stroke-width="14" stroke-linecap="round" />
+  <line x1="74" y1="256" x2="116" y2="256" stroke="#3B82F6" stroke-width="14" stroke-linecap="round" />
+  <line x1="74" y1="316" x2="116" y2="316" stroke="#22D3EE" stroke-width="14" stroke-linecap="round" />
+
+  <line x1="396" y1="196" x2="438" y2="196" stroke="#22D3EE" stroke-width="14" stroke-linecap="round" />
+  <line x1="396" y1="256" x2="438" y2="256" stroke="#3B82F6" stroke-width="14" stroke-linecap="round" />
+  <line x1="396" y1="316" x2="438" y2="316" stroke="#22D3EE" stroke-width="14" stroke-linecap="round" />
+
+  <!-- Stylized 'M' Monogram inside the chip -->
+  <path
+    d="M174 328V184L256 266L338 184V328"
+    stroke="url(#glow-grad)"
+    stroke-width="28"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="256" cy="266" r="10" fill="#22D3EE" />
+</svg>
