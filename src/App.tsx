@@ -30,13 +30,23 @@ export default function App() {
     let mounted = true;
 
     async function loadPublicPortfolio() {
+      let isSeeded = false;
+      try {
+        const settingsSnap = await getDoc(doc(db, 'settings', 'portfolio'));
+        isSeeded = settingsSnap.exists() && Boolean(settingsSnap.data()?.projectsSeeded);
+      } catch (err) {
+        console.warn('Portfolio settings lookup skipped:', err);
+      }
+
       try {
         const projSnap = await getDocs(collection(db, 'projects'));
-        if (mounted && !projSnap.empty) {
-          const loadedProjects = projSnap.docs
-            .map(d => ({ id: d.id, ...d.data() } as Project))
-            .sort((a, b) => (a.order || 0) - (b.order || 0));
-          setProjects(loadedProjects);
+        if (mounted) {
+          if (!projSnap.empty || isSeeded) {
+            const loadedProjects = projSnap.docs
+              .map(d => ({ id: d.id, ...d.data() } as Project))
+              .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+            setProjects(loadedProjects);
+          }
         }
       } catch (err) {
         console.warn('Using bundled projects fallback:', err);
@@ -45,7 +55,7 @@ export default function App() {
       try {
         const profileSnap = await getDoc(doc(db, 'profile', 'ownerProfile'));
         if (mounted && profileSnap.exists()) {
-          setProfile(profileSnap.data() as UserProfile);
+          setProfile({ ...initialProfile, ...(profileSnap.data() as UserProfile) });
         }
       } catch (err) {
         console.warn('Using bundled profile fallback:', err);
@@ -152,12 +162,12 @@ export default function App() {
         )}
 
         {activeTab === 'contact' && (
-          <ContactSection email={profile.email} location={profile.location} />
+          <ContactSection profile={profile} />
         )}
       </main>
 
       {/* Footer */}
-      <Footer />
+      <Footer profile={profile} />
 
       {/* Modals */}
       <ProjectModal

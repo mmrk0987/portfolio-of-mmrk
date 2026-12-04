@@ -13,11 +13,11 @@
         "description": { "type": "string", "minLength": 1, "maxLength": 5000 },
         "techStack": { "type": "array" },
         "metrics": { "type": "array" },
-        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 350000 },
         "galleryImages": { "type": "array" },
-        "githubUrl": { "type": "string", "maxLength": 500 },
-        "liveUrl": { "type": "string", "maxLength": 500 },
-        "apkUrl": { "type": "string", "maxLength": 500 },
+        "githubUrl": { "type": "string", "maxLength": 1000 },
+        "liveUrl": { "type": "string", "maxLength": 1000 },
+        "apkUrl": { "type": "string", "maxLength": 1000 },
         "featured": { "type": "boolean" },
         "order": { "type": "integer" },
         "createdAt": { "type": "integer" }
@@ -36,15 +36,28 @@
         "location": { "type": "string", "maxLength": 120 },
         "email": { "type": "string", "maxLength": 160 },
         "phone": { "type": "string", "maxLength": 40 },
-        "github": { "type": "string", "maxLength": 500 },
-        "linkedin": { "type": "string", "maxLength": 500 },
-        "twitter": { "type": "string", "maxLength": 500 },
-        "avatarUrl": { "type": "string", "maxLength": 1000 },
+        "github": { "type": "string", "maxLength": 1000 },
+        "linkedin": { "type": "string", "maxLength": 1000 },
+        "twitter": { "type": "string", "maxLength": 1000 },
+        "facebook": { "type": "string", "maxLength": 1000 },
+        "youtube": { "type": "string", "maxLength": 1000 },
+        "website": { "type": "string", "maxLength": 1000 },
+        "avatarUrl": { "type": "string", "maxLength": 350000 },
         "resumeUrl": { "type": "string", "maxLength": 1000 },
         "skills": { "type": "array" },
         "services": { "type": "array" }
       },
       "required": ["name", "title", "tagline", "bio", "email"]
+    },
+    "PortfolioSettings": {
+      "title": "PortfolioSettings",
+      "description": "Portfolio initialization and state metadata managed by the owner.",
+      "type": "object",
+      "properties": {
+        "projectsSeeded": { "type": "boolean" },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["projectsSeeded", "updatedAt"]
     },
     "ContactMessage": {
       "title": "ContactMessage",
@@ -69,6 +82,10 @@
     "/profile/{profileId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Portfolio owner profile configuration."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PortfolioSettings" },
+      "description": "Portfolio initialization metadata."
     },
     "/contacts/{messageId}": {
       "schema": { "$ref": "#/entities/ContactMessage" },

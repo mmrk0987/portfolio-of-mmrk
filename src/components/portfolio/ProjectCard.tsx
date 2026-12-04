@@ -1,7 +1,7 @@
 import React from 'react';
-import { ExternalLink, Github, ArrowUpRight, Cpu, Smartphone, Globe, Zap } from 'lucide-react';
+import { ExternalLink, Github, ArrowUpRight, Cpu, Smartphone, Globe, Zap, Download } from 'lucide-react';
 import { Project } from '../../types';
-import { resolveAssetUrl } from '../../utils/assets';
+import { resolveAssetUrl, normalizeExternalUrl } from '../../utils/assets';
 
 interface ProjectCardProps {
   project: Project;
@@ -28,6 +28,10 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) =
       default: return 'bg-blue-500/10 border-blue-500/30 text-blue-300';
     }
   };
+
+  const githubHref = normalizeExternalUrl(project.githubUrl);
+  const liveHref = normalizeExternalUrl(project.liveUrl);
+  const apkHref = normalizeExternalUrl(project.apkUrl);
 
   return (
     <div 
@@ -63,7 +67,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) =
         <div>
           <h3 className="text-xl font-bold text-white group-hover:text-cyan-400 transition-colors flex items-center justify-between mb-2">
             <span>{project.title}</span>
-            <ArrowUpRight className="w-5 h-5 text-slate-500 group-hover:text-cyan-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+            <ArrowUpRight className="w-5 h-5 text-slate-500 group-hover:text-cyan-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
           </h3>
           <p className="text-slate-400 text-sm mb-4 line-clamp-2">
             {project.summary}
@@ -96,17 +100,43 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) =
             )}
           </div>
 
-          {/* Links */}
+          {/* Clickable Action Links */}
           <div className="flex items-center gap-3 pt-3 border-t border-slate-800 text-sm text-slate-400">
-            {project.githubUrl && (
-              <span className="flex items-center gap-1.5 hover:text-white transition-colors">
-                <Github className="w-4 h-4" /> Code
-              </span>
+            {githubHref && (
+              <a
+                href={githubHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-center gap-1.5 hover:text-white transition-colors"
+              >
+                <Github className="w-4 h-4" />
+                <span>Code</span>
+              </a>
             )}
-            {project.liveUrl && (
-              <span className="flex items-center gap-1.5 hover:text-cyan-400 transition-colors ml-auto">
-                <ExternalLink className="w-4 h-4" /> Live Demo
-              </span>
+            {apkHref && (
+              <a
+                href={apkHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                <span>APK</span>
+              </a>
+            )}
+            {liveHref && (
+              <a
+                href={liveHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-center gap-1.5 text-cyan-400 hover:text-cyan-300 font-medium transition-colors ml-auto"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Live Demo</span>
+              </a>
             )}
           </div>
         </div>

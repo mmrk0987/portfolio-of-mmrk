@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, ExternalLink, Github, Zap, Download, Images } from 'lucide-react';
 import { Project } from '../../types';
-import { resolveAssetUrl } from '../../utils/assets';
+import { resolveAssetUrl, normalizeExternalUrl } from '../../utils/assets';
 
 interface ProjectModalProps {
   project: Project | null;
@@ -125,41 +125,43 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
           </div>
 
           {/* Action Links */}
-          <div className="flex flex-wrap items-center gap-3 pt-6 border-t border-slate-800">
-            {project.githubUrl && (
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-5 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-semibold flex items-center gap-2 hover:bg-slate-700 transition-all"
-              >
-                <Github className="w-5 h-5" />
-                <span>View Source Code</span>
-              </a>
-            )}
-            {project.apkUrl && (
-              <a
-                href={project.apkUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-5 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold flex items-center gap-2 hover:bg-emerald-500/25 transition-all"
-              >
-                <Download className="w-5 h-5" />
-                <span>Download APK</span>
-              </a>
-            )}
-            {project.liveUrl && (
-              <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold flex items-center gap-2 shadow-lg shadow-cyan-500/20 hover:scale-105 transition-all ml-auto"
-              >
-                <ExternalLink className="w-5 h-5" />
-                <span>Launch Live Demo</span>
-              </a>
-            )}
-          </div>
+          {(normalizeExternalUrl(project.githubUrl) || normalizeExternalUrl(project.apkUrl) || normalizeExternalUrl(project.liveUrl)) && (
+            <div className="flex flex-wrap items-center gap-3 pt-6 border-t border-slate-800">
+              {normalizeExternalUrl(project.githubUrl) && (
+                <a
+                  href={normalizeExternalUrl(project.githubUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-5 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-semibold flex items-center gap-2 hover:bg-slate-700 transition-all"
+                >
+                  <Github className="w-5 h-5" />
+                  <span>View Source Code</span>
+                </a>
+              )}
+              {normalizeExternalUrl(project.apkUrl) && (
+                <a
+                  href={normalizeExternalUrl(project.apkUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-5 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold flex items-center gap-2 hover:bg-emerald-500/25 transition-all"
+                >
+                  <Download className="w-5 h-5" />
+                  <span>Download APK</span>
+                </a>
+              )}
+              {normalizeExternalUrl(project.liveUrl) && (
+                <a
+                  href={normalizeExternalUrl(project.liveUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold flex items-center gap-2 shadow-lg shadow-cyan-500/20 hover:scale-105 transition-all ml-auto"
+                >
+                  <ExternalLink className="w-5 h-5" />
+                  <span>Launch Live Demo</span>
+                </a>
+              )}
+            </div>
+          )}
 
         </div>
 

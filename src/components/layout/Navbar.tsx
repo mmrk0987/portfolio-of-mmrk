@@ -94,6 +94,27 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
       </div>
+
+      {/* Mobile Navigation */}
+      <div className="md:hidden border-t border-slate-800/80 px-4 py-2 flex items-center justify-center gap-2 bg-[#0A0F1D]/95">
+        {[
+          { id: 'portfolio', label: 'Portfolio' },
+          { id: 'experience', label: 'Experience' },
+          { id: 'contact', label: 'Contact' }
+        ].map((item) => (
+          <button
+            key={item.id}
+            onClick={() => setActiveTab(item.id)}
+            className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all ${
+              activeTab === item.id
+                ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-500/20'
+                : 'text-slate-300 hover:text-white bg-slate-900/60'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
     </header>
   );
 };

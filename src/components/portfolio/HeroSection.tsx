@@ -1,6 +1,10 @@
 import React from 'react';
-import { ArrowRight, Sparkles, Zap, Code, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight, Sparkles, Zap, Code, ShieldCheck,
+  Github, Linkedin, Twitter, Facebook, Youtube, Globe, FileText, Mail
+} from 'lucide-react';
 import { UserProfile } from '../../types';
+import { normalizeExternalUrl } from '../../utils/assets';
 
 interface HeroSectionProps {
   profile: UserProfile;
@@ -15,10 +19,21 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onOpenContact,
   onOpenAiCopilot
 }) => {
+  const resumeHref = normalizeExternalUrl(profile.resumeUrl);
+  const socialLinks = [
+    { href: normalizeExternalUrl(profile.github), label: 'GitHub', icon: Github },
+    { href: normalizeExternalUrl(profile.linkedin), label: 'LinkedIn', icon: Linkedin },
+    { href: normalizeExternalUrl(profile.twitter), label: 'Twitter / X', icon: Twitter },
+    { href: normalizeExternalUrl(profile.facebook), label: 'Facebook', icon: Facebook },
+    { href: normalizeExternalUrl(profile.youtube), label: 'YouTube', icon: Youtube },
+    { href: normalizeExternalUrl(profile.website), label: 'Website', icon: Globe },
+    { href: profile.email ? `mailto:${profile.email}` : '', label: 'Email', icon: Mail },
+  ].filter(item => Boolean(item.href));
+
   return (
     <div className="relative overflow-hidden pt-16 pb-24 lg:pt-24 lg:pb-32 bg-[#0A0F1D]">
       
-      {/* Background glowing gradients & horizon arc inspired by reference images */}
+      {/* Background glowing gradients & horizon arc */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-600/15 rounded-full blur-[120px]" />
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[900px] h-[300px] bg-cyan-500/10 rounded-full blur-[140px]" />
@@ -30,7 +45,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Pill Badge */}
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900/80 border border-cyan-500/30 text-cyan-400 text-xs sm:text-sm font-medium mb-8 shadow-lg shadow-cyan-500/10 backdrop-blur-md">
           <Sparkles className="w-4 h-4 text-cyan-400 animate-pulse" />
-          <span>AI-Powered Full-Stack Developer & Power Generation Engineer</span>
+          <span>{profile.title}</span>
         </div>
 
         {/* Main Headline */}
@@ -44,7 +59,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </p>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-4 mb-16">
+        <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
           <button
             onClick={onExploreProjects}
             className="px-8 py-4 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold flex items-center gap-3 shadow-xl shadow-cyan-500/20 hover:shadow-cyan-500/40 hover:scale-[1.02] transition-all"
@@ -59,6 +74,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <Sparkles className="w-5 h-5 text-cyan-400" />
             <span>Ask AI Copilot</span>
           </button>
+          {resumeHref && (
+            <a
+              href={resumeHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-7 py-4 rounded-xl bg-slate-900/80 border border-slate-700 text-slate-200 font-semibold flex items-center gap-2.5 hover:text-white hover:border-cyan-500/40 transition-all"
+            >
+              <FileText className="w-5 h-5 text-cyan-400" />
+              <span>Resume / CV</span>
+            </a>
+          )}
           <button
             onClick={onOpenContact}
             className="px-8 py-4 rounded-xl bg-slate-900/50 border border-slate-800 text-slate-300 font-semibold hover:text-white hover:bg-slate-800 transition-all"
@@ -66,6 +92,28 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             Get in Touch
           </button>
         </div>
+
+        {/* Owner Quick Social Links */}
+        {socialLinks.length > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-3 mb-14">
+            {socialLinks.map((item) => {
+              const Icon = item.icon;
+              const isMail = item.href.startsWith('mailto:');
+              return (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target={isMail ? undefined : '_blank'}
+                  rel={isMail ? undefined : 'noopener noreferrer'}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900/70 border border-slate-800 text-slate-300 text-xs font-medium hover:text-cyan-300 hover:border-cyan-500/40 transition-all"
+                >
+                  <Icon className="w-4 h-4 text-cyan-400" />
+                  <span>{item.label}</span>
+                </a>
+              );
+            })}
+          </div>
+        )}
 
         {/* Highlight Stats / Pillars Bar */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-5xl mx-auto pt-8 border-t border-slate-800/80">

@@ -50,6 +50,9 @@ export interface UserProfile {
   github: string;
   linkedin: string;
   twitter: string;
+  facebook?: string;
+  youtube?: string;
+  website?: string;
   avatarUrl: string;
   resumeUrl: string;
   skills: string[];

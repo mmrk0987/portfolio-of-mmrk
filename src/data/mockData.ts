@@ -11,8 +11,11 @@ export const initialProfile: UserProfile = {
   github: "https://github.com",
   linkedin: "https://linkedin.com",
   twitter: "https://twitter.com",
+  facebook: "",
+  youtube: "",
+  website: "",
   avatarUrl: "/assets/aistudio/Screenshot_20261201_041832_1f859006.png",
-  resumeUrl: "#",
+  resumeUrl: "",
   skills: [
     "Android Development", "Jetpack Compose", "React & TypeScript", "Node.js & Express", 
     "Firebase Firestore & Auth", "Power Plant SCADA", "Turbine Maintenance", "Thermodynamic Modeling"
