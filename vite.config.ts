@@ -88,6 +88,22 @@ export default defineConfig(() => {
           navigateFallback: 'index.html',
         },
       }),
+      {
+        name: 'disable-hmr-websocket-when-disabled',
+        apply: 'serve',
+        transform(code: string, id: string) {
+          if (
+            process.env.DISABLE_HMR === 'true' &&
+            id.replace(/\\/g, '/').endsWith('/vite/dist/client/client.mjs')
+          ) {
+            return code.replace(
+              /const transport = normalizeModuleRunnerTransport\(\(\(\) => \{[\s\S]*?\}\)\(\)\);/,
+              'const transport = normalizeModuleRunnerTransport({ connect() {}, disconnect() {}, send() {} });'
+            );
+          }
+          return null;
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -116,6 +132,7 @@ export default defineConfig(() => {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
+      ws: process.env.DISABLE_HMR === 'true' ? (false as const) : undefined,
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
