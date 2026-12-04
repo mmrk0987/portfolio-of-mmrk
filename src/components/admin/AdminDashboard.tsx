@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Lock, LogOut, Plus, Trash2, Edit, MessageSquare, Briefcase, UserCheck,
   ShieldAlert, X, Phone, Globe, Check, Settings, User, Cloud,
-  Upload, Image as ImageIcon, ExternalLink, Loader2, Link2, ArrowUp, ArrowDown
+  Upload, Image as ImageIcon, ExternalLink, Loader2, Link2, ArrowUp, ArrowDown,
+  ArrowLeft, ArrowRight
 } from 'lucide-react';
 import {
   auth, db, googleProvider, isAuthorizedOwner, OperationType, handleFirestoreError
@@ -135,15 +136,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   });
   const [techStackText, setTechStackText] = useState('React, TypeScript');
   const [metricsText, setMetricsText] = useState('99.9% Uptime');
-  const [galleryUrlInput, setGalleryUrlInput] = useState('');
-  const [showCoverUrlInput, setShowCoverUrlInput] = useState(false);
   const [showAvatarUrlInput, setShowAvatarUrlInput] = useState(false);
 
-  // Loading states
+  // Loading & drag states
   const [isSavingProject, setIsSavingProject] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isUploadingGallery, setIsUploadingGallery] = useState(false);
+  const [isDraggingCover, setIsDraggingCover] = useState(false);
+  const [isDraggingGallery, setIsDraggingGallery] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -354,7 +355,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         targetMaxChars: 140000
       });
       setCurrentProject(prev => ({ ...prev, imageUrl: dataUrl }));
-      setShowCoverUrlInput(false);
     } catch (err: any) {
       setError(err.message || 'Failed to process cover image.');
     } finally {
@@ -369,13 +369,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const existingCount = (currentProject.galleryImages || []).length;
     const remainingSlots = Math.max(0, 8 - existingCount);
     if (remainingSlots === 0) {
-      setError('Maximum 8 gallery images allowed per project to keep cloud sync fast.');
+      setError('Maximum 8 screenshots allowed per project. Remove one before uploading more.');
       return;
     }
 
+    const fileArray = Array.from(files);
+    const selectedFiles = fileArray.slice(0, remainingSlots);
+    const skippedCount = fileArray.length - selectedFiles.length;
+
     setIsUploadingGallery(true);
     try {
-      const selectedFiles = Array.from(files).slice(0, remainingSlots);
       const uploaded: string[] = [];
       for (const file of selectedFiles) {
         const dataUrl = await processImageFileForUpload(file, {
@@ -388,12 +391,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ...prev,
         galleryImages: [...(prev.galleryImages || []), ...uploaded].slice(0, 8)
       }));
+      if (skippedCount > 0) {
+        setError(`Added ${uploaded.length} screenshot(s). ${skippedCount} skipped because the maximum is 8 screenshots.`);
+      }
     } catch (err: any) {
-      setError(err.message || 'Failed to process gallery image(s).');
+      setError(err.message || 'Failed to process screenshot file(s).');
     } finally {
       setIsUploadingGallery(false);
       if (galleryInputRef.current) galleryInputRef.current.value = '';
     }
+  };
+
+  const handleMoveGalleryImage = (index: number, direction: 'left' | 'right') => {
+    setCurrentProject(prev => {
+      const list = [...(prev.galleryImages || [])];
+      const targetIndex = direction === 'left' ? index - 1 : index + 1;
+      if (index < 0 || targetIndex < 0 || targetIndex >= list.length) {
+        return prev;
+      }
+      const temp = list[index];
+      list[index] = list[targetIndex];
+      list[targetIndex] = temp;
+      return { ...prev, galleryImages: list };
+    });
   };
 
   const handleAvatarFileSelect = async (files: FileList | null) => {
@@ -438,8 +458,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
     setTechStackText('React, TypeScript');
     setMetricsText('99.9% Uptime');
-    setGalleryUrlInput('');
-    setShowCoverUrlInput(false);
+    setIsDraggingCover(false);
+    setIsDraggingGallery(false);
     setIsEditingProject(true);
   };
 
@@ -450,8 +470,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setCurrentProject({ ...proj });
     setTechStackText((proj.techStack || []).join(', '));
     setMetricsText((proj.metrics || []).join(', '));
-    setGalleryUrlInput('');
-    setShowCoverUrlInput(false);
+    setIsDraggingCover(false);
+    setIsDraggingGallery(false);
     setIsEditingProject(true);
   };
 
@@ -477,7 +497,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return;
     }
     if (!currentProject.imageUrl?.trim()) {
-      setError('Please upload a cover image or provide an image URL.');
+      setError('Please upload a cover image file.');
       return;
     }
 
@@ -1007,17 +1027,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             />
                           </div>
 
-                          {/* Cover Image Upload */}
+                          {/* Cover Image Upload (File Only) */}
                           <div className="space-y-3">
                             <div className="flex items-center justify-between">
-                              <label className="block text-xs font-mono text-slate-400 uppercase">Cover Image * (Upload File)</label>
-                              <button
-                                type="button"
-                                onClick={() => setShowCoverUrlInput(v => !v)}
-                                className="text-xs text-cyan-400 hover:underline font-mono"
-                              >
-                                {showCoverUrlInput ? 'Hide URL Input' : 'Or paste image URL'}
-                              </button>
+                              <label className="block text-xs font-mono text-slate-400 uppercase">Cover Image * (File Upload)</label>
+                              <span className="text-xs text-slate-500">PNG, JPG, WEBP, GIF</span>
                             </div>
 
                             <input
@@ -1029,12 +1043,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             />
 
                             <div
-                              onDragOver={(e) => e.preventDefault()}
+                              onDragEnter={(e) => {
+                                e.preventDefault();
+                                setIsDraggingCover(true);
+                              }}
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                setIsDraggingCover(true);
+                              }}
+                              onDragLeave={(e) => {
+                                e.preventDefault();
+                                setIsDraggingCover(false);
+                              }}
                               onDrop={(e) => {
                                 e.preventDefault();
+                                setIsDraggingCover(false);
                                 handleCoverFileSelect(e.dataTransfer.files);
                               }}
-                              className="p-4 rounded-2xl bg-slate-900/80 border-2 border-dashed border-slate-700 hover:border-cyan-500/60 transition-colors"
+                              className={`p-4 rounded-2xl border-2 border-dashed transition-colors ${
+                                isDraggingCover
+                                  ? 'bg-cyan-500/10 border-cyan-400'
+                                  : 'bg-slate-900/80 border-slate-700 hover:border-cyan-500/60'
+                              }`}
                             >
                               {currentProject.imageUrl ? (
                                 <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -1050,7 +1080,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                         type="button"
                                         disabled={isUploadingCover}
                                         onClick={() => coverInputRef.current?.click()}
-                                        className="px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-xs font-semibold flex items-center gap-2 hover:bg-cyan-500/25"
+                                        className="px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-xs font-semibold flex items-center gap-2 hover:bg-cyan-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 whitespace-nowrap shrink-0"
                                       >
                                         {isUploadingCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
                                         <span>Replace Image File</span>
@@ -1058,7 +1088,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => setCurrentProject(prev => ({ ...prev, imageUrl: '' }))}
-                                        className="px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold hover:bg-red-500/20"
+                                        className="px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold hover:bg-red-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 whitespace-nowrap shrink-0"
                                       >
                                         Remove
                                       </button>
@@ -1070,7 +1100,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   type="button"
                                   disabled={isUploadingCover}
                                   onClick={() => coverInputRef.current?.click()}
-                                  className="w-full py-6 flex flex-col items-center justify-center gap-2 text-slate-400 hover:text-cyan-300 transition-colors"
+                                  className="w-full py-6 flex flex-col items-center justify-center gap-2 text-slate-400 hover:text-cyan-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-xl"
                                 >
                                   {isUploadingCover ? (
                                     <Loader2 className="w-7 h-7 animate-spin text-cyan-400" />
@@ -1084,32 +1114,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 </button>
                               )}
                             </div>
-
-                            {showCoverUrlInput && (
-                              <input
-                                type="text"
-                                value={currentProject.imageUrl || ''}
-                                onChange={(e) => setCurrentProject({ ...currentProject, imageUrl: e.target.value })}
-                                placeholder="https://... or /assets/..."
-                                className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs font-mono focus:outline-none focus:border-cyan-500"
-                              />
-                            )}
                           </div>
 
-                          {/* Gallery Screenshots Upload */}
+                          {/* Gallery Screenshots Upload (File Only) */}
                           <div className="space-y-3">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between gap-3">
                               <label className="block text-xs font-mono text-slate-400 uppercase">
-                                Gallery Screenshots ({(currentProject.galleryImages || []).length}/8)
+                                Gallery Screenshots (<span className="tabular-nums">{(currentProject.galleryImages || []).length}/8</span>) · File Upload Only
                               </label>
                               <button
                                 type="button"
                                 disabled={isUploadingGallery || (currentProject.galleryImages || []).length >= 8}
                                 onClick={() => galleryInputRef.current?.click()}
-                                className="px-3 py-1.5 rounded-lg bg-slate-900 border border-cyan-500/30 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-800 disabled:opacity-50"
+                                className="px-3 py-1.5 rounded-lg bg-slate-900 border border-cyan-500/30 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 whitespace-nowrap shrink-0"
                               >
                                 {isUploadingGallery ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
-                                <span>Upload Screenshots</span>
+                                <span>Select Screenshot Files</span>
                               </button>
                             </div>
 
@@ -1122,53 +1142,114 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               onChange={(e) => handleGalleryFilesSelect(e.target.files)}
                             />
 
+                            <div
+                              onDragEnter={(e) => {
+                                e.preventDefault();
+                                if ((currentProject.galleryImages || []).length < 8) {
+                                  setIsDraggingGallery(true);
+                                }
+                              }}
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                if ((currentProject.galleryImages || []).length < 8) {
+                                  setIsDraggingGallery(true);
+                                }
+                              }}
+                              onDragLeave={(e) => {
+                                e.preventDefault();
+                                setIsDraggingGallery(false);
+                              }}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                setIsDraggingGallery(false);
+                                handleGalleryFilesSelect(e.dataTransfer.files);
+                              }}
+                              className={`p-4 rounded-2xl border-2 border-dashed transition-colors ${
+                                isDraggingGallery
+                                  ? 'bg-cyan-500/10 border-cyan-400'
+                                  : 'bg-slate-900/80 border-slate-700 hover:border-cyan-500/60'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                disabled={isUploadingGallery || (currentProject.galleryImages || []).length >= 8}
+                                onClick={() => galleryInputRef.current?.click()}
+                                className="w-full py-4 flex flex-col items-center justify-center gap-1.5 text-slate-400 hover:text-cyan-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-xl"
+                              >
+                                {isUploadingGallery ? (
+                                  <Loader2 className="w-6 h-6 animate-spin text-cyan-400" />
+                                ) : (
+                                  <Upload className="w-6 h-6 text-cyan-400" />
+                                )}
+                                <span className="text-sm font-medium text-white">
+                                  {isUploadingGallery
+                                    ? 'Optimizing screenshots...'
+                                    : (currentProject.galleryImages || []).length >= 8
+                                    ? 'Maximum 8 screenshots uploaded'
+                                    : 'Click or Drag & Drop Screenshot Files Here'}
+                                </span>
+                                <span className="text-xs text-slate-500">
+                                  Select one or multiple local screenshots (PNG, JPG, WEBP, GIF)
+                                </span>
+                              </button>
+                            </div>
+
                             {(currentProject.galleryImages || []).length > 0 && (
-                              <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                                {(currentProject.galleryImages || []).map((img, idx) => (
-                                  <div key={idx} className="relative group rounded-xl overflow-hidden border border-slate-800 bg-slate-900 aspect-video">
-                                    <img src={resolveAssetUrl(img)} alt={`Screenshot ${idx + 1}`} className="w-full h-full object-cover" />
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setCurrentProject(prev => ({
-                                          ...prev,
-                                          galleryImages: (prev.galleryImages || []).filter((_, i) => i !== idx)
-                                        }))
-                                      }
-                                      className="absolute top-1 right-1 p-1 rounded-full bg-black/80 text-red-400 hover:text-white"
-                                      title="Remove screenshot"
-                                    >
-                                      <X className="w-3.5 h-3.5" />
-                                    </button>
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                                {(currentProject.galleryImages || []).map((img, idx, arr) => (
+                                  <div key={idx} className="rounded-xl overflow-hidden border border-slate-800 bg-slate-900 flex flex-col">
+                                    <div className="relative aspect-video bg-slate-950">
+                                      <img
+                                        src={resolveAssetUrl(img)}
+                                        alt={`Screenshot ${idx + 1}`}
+                                        className="w-full h-full object-cover"
+                                      />
+                                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-950/85 text-slate-200 text-[11px] font-mono tabular-nums border border-slate-700/80">
+                                        #{idx + 1}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-1 p-1.5 bg-slate-950 border-t border-slate-800">
+                                      <div className="flex items-center gap-1">
+                                        <button
+                                          type="button"
+                                          disabled={idx === 0}
+                                          onClick={() => handleMoveGalleryImage(idx, 'left')}
+                                          className="p-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                                          title="Move screenshot left"
+                                          aria-label={`Move screenshot ${idx + 1} left`}
+                                        >
+                                          <ArrowLeft className="w-3.5 h-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={idx === arr.length - 1}
+                                          onClick={() => handleMoveGalleryImage(idx, 'right')}
+                                          className="p-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                                          title="Move screenshot right"
+                                          aria-label={`Move screenshot ${idx + 1} right`}
+                                        >
+                                          <ArrowRight className="w-3.5 h-3.5" />
+                                        </button>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setCurrentProject(prev => ({
+                                            ...prev,
+                                            galleryImages: (prev.galleryImages || []).filter((_, i) => i !== idx)
+                                          }))
+                                        }
+                                        className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                                        title="Remove screenshot"
+                                        aria-label={`Remove screenshot ${idx + 1}`}
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
                                   </div>
                                 ))}
                               </div>
                             )}
-
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                value={galleryUrlInput}
-                                onChange={(e) => setGalleryUrlInput(e.target.value)}
-                                placeholder="Optional: add screenshot by URL..."
-                                className="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs font-mono focus:outline-none focus:border-cyan-500"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const clean = resolveAssetUrl(galleryUrlInput);
-                                  if (!clean) return;
-                                  setCurrentProject(prev => ({
-                                    ...prev,
-                                    galleryImages: [...(prev.galleryImages || []), clean].slice(0, 8)
-                                  }));
-                                  setGalleryUrlInput('');
-                                }}
-                                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold hover:bg-slate-700"
-                              >
-                                Add URL
-                              </button>
-                            </div>
                           </div>
 
                           {/* Tech Stack & Metrics */}
